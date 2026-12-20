@@ -1,0 +1,334 @@
+{
+ "meta": {
+  "seeds": 5,
+  "fault_wafers": 4800,
+  "normal_wafers": 19200,
+  "seconds": 10
+ },
+ "faults": [
+  "LEAK",
+  "RF_MATCH",
+  "MFC_DRIFT",
+  "TEMP_BIAS",
+  "ARC",
+  "ENDPOINT"
+ ],
+ "fault_ko": {
+  "LEAK": "진공 누설",
+  "RF_MATCH": "RF 정합 열화",
+  "MFC_DRIFT": "MFC 드리프트",
+  "TEMP_BIAS": "온도 센서 편차",
+  "ARC": "아킹",
+  "ENDPOINT": "종말점 지연"
+ },
+ "methods": [
+  {
+   "method": "Shewhart",
+   "far": "2.6%",
+   "recall": {
+    "LEAK": "5.0%",
+    "RF_MATCH": "30.8%",
+    "MFC_DRIFT": "85.1%",
+    "TEMP_BIAS": "47.2%",
+    "ARC": "31.5%",
+    "ENDPOINT": "97.1%"
+   }
+  },
+  {
+   "method": "EWMA",
+   "far": "7.4%",
+   "recall": {
+    "LEAK": "14.5%",
+    "RF_MATCH": "41.9%",
+    "MFC_DRIFT": "86.5%",
+    "TEMP_BIAS": "60.0%",
+    "ARC": "32.4%",
+    "ENDPOINT": "95.9%"
+   }
+  },
+  {
+   "method": "CUSUM",
+   "far": "6.9%",
+   "recall": {
+    "LEAK": "12.1%",
+    "RF_MATCH": "27.0%",
+    "MFC_DRIFT": "49.7%",
+    "TEMP_BIAS": "36.5%",
+    "ARC": "31.0%",
+    "ENDPOINT": "56.9%"
+   }
+  },
+  {
+   "method": "EWMA+보정",
+   "far": "1.9%",
+   "recall": {
+    "LEAK": "13.0%",
+    "RF_MATCH": "47.8%",
+    "MFC_DRIFT": "86.6%",
+    "TEMP_BIAS": "63.0%",
+    "ARC": "31.4%",
+    "ENDPOINT": "95.9%"
+   }
+  },
+  {
+   "method": "PCA",
+   "far": "2.3%",
+   "recall": {
+    "LEAK": "100.0%",
+    "RF_MATCH": "47.0%",
+    "MFC_DRIFT": "95.7%",
+    "TEMP_BIAS": "20.2%",
+    "ARC": "30.8%",
+    "ENDPOINT": "67.9%"
+   }
+  },
+  {
+   "method": "PCA+보정",
+   "far": "2.2%",
+   "recall": {
+    "LEAK": "100.0%",
+    "RF_MATCH": "87.4%",
+    "MFC_DRIFT": "95.2%",
+    "TEMP_BIAS": "19.6%",
+    "ARC": "31.0%",
+    "ENDPOINT": "67.6%"
+   }
+  },
+  {
+   "method": "하이브리드",
+   "far": "4.0%",
+   "recall": {
+    "LEAK": "100.0%",
+    "RF_MATCH": "88.0%",
+    "MFC_DRIFT": "98.1%",
+    "TEMP_BIAS": "64.4%",
+    "ARC": "32.8%",
+    "ENDPOINT": "96.4%"
+   }
+  }
+ ],
+ "interlock": [
+  {
+   "method": "Shewhart",
+   "false_per_1000": 0.7,
+   "caught": "88.3%",
+   "delay": {
+    "LEAK": 31.5,
+    "RF_MATCH": 27.5,
+    "MFC_DRIFT": 2.0,
+    "TEMP_BIAS": 5.5,
+    "ARC": 7.0,
+    "ENDPOINT": 2.0
+   }
+  },
+  {
+   "method": "PCA",
+   "false_per_1000": 2.9,
+   "caught": "100.0%",
+   "delay": {
+    "LEAK": 2.0,
+    "RF_MATCH": 23.0,
+    "MFC_DRIFT": 1.0,
+    "TEMP_BIAS": 7.5,
+    "ARC": 2.5,
+    "ENDPOINT": 1.5
+   }
+  },
+  {
+   "method": "PCA+보정",
+   "false_per_1000": 2.7,
+   "caught": "100.0%",
+   "delay": {
+    "LEAK": 1.0,
+    "RF_MATCH": 7.0,
+    "MFC_DRIFT": 1.0,
+    "TEMP_BIAS": 9.0,
+    "ARC": 2.5,
+    "ENDPOINT": 1.5
+   }
+  },
+  {
+   "method": "하이브리드",
+   "false_per_1000": 4.9,
+   "caught": "100.0%",
+   "delay": {
+    "LEAK": 1.0,
+    "RF_MATCH": 6.5,
+    "MFC_DRIFT": 1.0,
+    "TEMP_BIAS": 3.5,
+    "ARC": 2.5,
+    "ENDPOINT": 1.5
+   }
+  }
+ ],
+ "compensation": [
+  {
+   "train": 150,
+   "compensate": false,
+   "far": "6.4%",
+   "recall": "66.6%",
+   "rf": "64.6%"
+  },
+  {
+   "train": 150,
+   "compensate": true,
+   "far": "3.8%",
+   "recall": "65.5%",
+   "rf": "85.5%"
+  },
+  {
+   "train": 600,
+   "compensate": false,
+   "far": "2.3%",
+   "recall": "60.3%",
+   "rf": "47.0%"
+  },
+  {
+   "train": 600,
+   "compensate": true,
+   "far": "2.2%",
+   "recall": "66.8%",
+   "rf": "87.4%"
+  }
+ ],
+ "diagnosis": {
+  "LEAK": {
+   "n": 800,
+   "top1": 0.645,
+   "top2": 1.0
+  },
+  "RF_MATCH": {
+   "n": 699,
+   "top1": 0.12,
+   "top2": 0.997
+  },
+  "MFC_DRIFT": {
+   "n": 762,
+   "top1": 0.995,
+   "top2": 1.0
+  },
+  "TEMP_BIAS": {
+   "n": 157,
+   "top1": 0.796,
+   "top2": 0.898
+  },
+  "ARC": {
+   "n": 248,
+   "top1": 0.964,
+   "top2": 0.968
+  },
+  "ENDPOINT": {
+   "n": 541,
+   "top1": 0.933,
+   "top2": 0.987
+  }
+ },
+ "features": [
+  {
+   "features": "99개 (초기)",
+   "far": "9.0%",
+   "leak": "16.0%",
+   "recall": "37.5%"
+  },
+  {
+   "features": "29개 (최종)",
+   "far": "2.2%",
+   "leak": "100.0%",
+   "recall": "66.8%"
+  }
+ ],
+ "arl": [
+  {
+   "chart": "Shewhart",
+   "0.0": [
+    370.3,
+    370.4
+   ],
+   "0.5": [
+    155.3,
+    155.2
+   ],
+   "1.0": [
+    44.7,
+    43.9
+   ],
+   "1.5": [
+    15.1,
+    15.0
+   ],
+   "2.0": [
+    6.3,
+    6.3
+   ]
+  },
+  {
+   "chart": "EWMA",
+   "0.0": [
+    500.4,
+    500.0
+   ],
+   "0.5": [
+    41.9,
+    41.8
+   ],
+   "1.0": [
+    10.6,
+    10.5
+   ],
+   "1.5": [
+    5.5,
+    5.5
+   ],
+   "2.0": [
+    3.8,
+    3.7
+   ]
+  },
+  {
+   "chart": "CUSUM",
+   "0.0": [
+    460.4,
+    465.0
+   ],
+   "0.5": [
+    38.7,
+    38.0
+   ],
+   "1.0": [
+    10.3,
+    10.4
+   ],
+   "1.5": [
+    5.7,
+    5.75
+   ],
+   "2.0": [
+    4.0,
+    4.01
+   ]
+  }
+ ],
+ "ewma_exact": {
+  "0.5": 40.7,
+  "1.0": 9.5,
+  "2.0": 2.9
+ },
+ "images": [
+  {
+   "file": "recall_heatmap.png",
+   "title": "방법별 · 이상 유형별 재현율"
+  },
+  {
+   "file": "timeline.png",
+   "title": "T²·SPE 추이 (챔버 1개, 1,800장)"
+  },
+  {
+   "file": "seasoning.png",
+   "title": "시즈닝 보정: PM 주기 후반 오경보"
+  },
+  {
+   "file": "arl.png",
+   "title": "ARL: 모의실험 vs 교과서"
+  }
+ ]
+}

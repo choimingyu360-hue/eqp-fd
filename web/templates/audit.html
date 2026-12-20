@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}감사 로그{% endblock %}
+{% block body %}<section class="card"><h2>감사 로그 <small>로그인, 인터락, 알람 확인·종료, 모델 학습·적용</small></h2>
+<table class="t wide"><tr><th>시각</th><th>사용자</th><th>동작</th><th>대상</th><th>내용</th></tr>
+{% for r in rows %}<tr><td>{{ r.at }}</td><td>{{ r.username }}</td><td><b>{{ r.action }}</b></td><td>{{ r.target }}</td><td class="detail">{{ r.detail or '' }}</td></tr>{% endfor %}</table></section>{% endblock %}

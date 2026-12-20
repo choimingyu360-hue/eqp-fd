@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}로그인{% endblock %}
+{% block body %}
+<form method="post" class="card login">
+  <h2>로그인</h2>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>아이디 <input name="username" autocomplete="username" required></label>
+  <label>비밀번호 <input name="password" type="password" autocomplete="current-password" required></label>
+  <button>로그인</button>
+  <p class="muted">데모 계정: operator / engineer / admin (비밀번호는 README 참고)</p>
+</form>
+{% endblock %}

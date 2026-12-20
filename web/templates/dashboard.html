@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block title %}대시보드{% endblock %}
+{% block body %}
+<section class="kpis">
+  <div class="kpi"><span>수집 웨이퍼</span><b>{{ '{:,}'.format(stats.n or 0) }}</b><small>트레이스 8센서 × 약 65초</small></div>
+  <div class="kpi warn"><span>경고 웨이퍼</span><b>{{ stats.warn or 0 }}</b><small>T² 또는 SPE &gt; 99%</small></div>
+  <div class="kpi crit"><span>심각 웨이퍼</span><b>{{ stats.crit or 0 }}</b><small>&gt; 99.9%</small></div>
+  <div class="kpi crit"><span>인터락 중 챔버</span><b>{{ chambers|selectattr('state', 'equalto', 'INHIBITED')|list|length }}</b><small>/ {{ chambers|length }}</small></div>
+</section>
+<section class="chambers">
+{% for ch in chambers %}
+  <a class="chcard {{ ch.state }}" href="/chambers/{{ ch.id }}">
+    <div class="chhead"><b>{{ ch.tool }} / {{ ch.chamber }}</b>
+      <span class="state {{ ch.state }}">{{ '인터락' if ch.state == 'INHIBITED' else '가동' }}</span></div>
+    <div class="spark">{{ ch.spark|safe }}</div>
+    <div class="chmeta">
+      {% if ch.model %}모델 v{{ ch.model.version }} · PC {{ ch.model.k }}개{% else %}모델 없음{% endif %}
+      {% if ch.last %} · 최근 seq {{ ch.last.seq }} <span class="lv l{{ ch.last.level }}">{{ LEVEL_NAME[ch.last.level] }}</span>{% endif %}
+      {% for a in ch.alarms %} · <span class="sev {{ a.severity }}">{{ a.severity }} {{ a.n }}</span>{% endfor %}
+    </div>
+  </a>
+{% endfor %}
+</section>
+<p class="muted small">그래프: 최근 60장의 max(T²/한계, SPE/한계). 빨간 선(1.0)을 넘으면 99% 한계 초과.</p>
+<div class="grid2">
+<section class="card"><h2>미종료 알람</h2>
+{% if alarms %}<table class="t"><tr><th>#</th><th>챔버</th><th>등급</th><th>규칙</th><th>횟수</th><th>의심 센서</th><th>상태</th></tr>
+{% for a in alarms %}<tr><td><a href="/alarms">{{ a.id }}</a></td><td>{{ a.tool }}/{{ a.chamber }}</td><td><span class="sev {{ a.severity }}">{{ a.severity }}</span></td><td>{{ a.rule }}</td><td class="num">{{ a.count }}</td>
+<td>{% for s, v in loads(a.top_sensors)[:2] %}{{ s }}{{ ', ' if not loop.last }}{% endfor %}</td><td>{{ a.status }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">미종료 알람 없음</p>{% endif %}</section>
+<section class="card"><h2>MES 연동 이벤트 <small>트랜잭셔널 아웃박스</small></h2>
+{% if outbox %}<table class="t"><tr><th>#</th><th>주제</th><th>내용</th><th>전송</th></tr>
+{% for o in outbox %}{% set p = loads(o.payload) %}<tr><td>{{ o.id }}</td><td><b>{{ o.topic }}</b></td><td>{{ p.tool }}/{{ p.chamber }}{% if p.lot_id %} · {{ p.lot_id }}{% endif %}{% if p.suspect_sensors %} · {{ p.suspect_sensors|join(', ') }}{% endif %}</td><td>{{ '완료' if o.sent_at else '대기' }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">이벤트 없음</p>{% endif %}</section>
+</div>
+{% endblock %}

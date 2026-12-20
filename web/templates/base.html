@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}FDC{% endblock %} · EQP FDC 2.0</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="brand">EQP <b>FDC</b> <span class="ver">2.0</span></div>
+  {% if user %}
+  <nav>
+    <a href="/" class="{{ 'on' if request.path == '/' }}">대시보드</a>
+    <a href="/alarms" class="{{ 'on' if request.path.startswith('/alarms') }}">알람{% if open_critical %} <span class="badge">{{ open_critical }}</span>{% endif %}</a>
+    <a href="/models" class="{{ 'on' if request.path.startswith('/models') }}">모델</a>
+    <a href="/evaluation" class="{{ 'on' if request.path == '/evaluation' }}">성능 평가</a>
+    {% if user.role != 'operator' %}<a href="/audit" class="{{ 'on' if request.path == '/audit' }}">감사 로그</a>{% endif %}
+  </nav>
+  <form method="post" action="/logout" class="who"><input type="hidden" name="csrf" value="{{ csrf }}">
+    {{ user.username }} <span class="role">{{ user.role }}</span> <button class="link">로그아웃</button></form>
+  {% endif %}
+</header>
+<main>
+{% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
+{% block body %}{% endblock %}
+</main>
+</body>
+</html>

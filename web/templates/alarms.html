@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}알람{% endblock %}
+{% block body %}
+<form class="filters" method="get"><select name="status" onchange="this.form.submit()"><option value="open" {{ 'selected' if status == 'open' }}>미종료</option><option value="all" {{ 'selected' if status == 'all' }}>전체</option></select>
+<span class="muted">미확인(OPEN) → 운영자 확인(ACK, 메모) → 엔지니어 종료(CLOSED, 원인·조치 필수). 심각 알람이 모두 종료되면 챔버 인터락이 풀립니다.</span></form>
+{% for a in rows %}
+<section class="card alarm {{ a.severity }}">
+  <div class="ahead"><b>#{{ a.id }}</b> <span class="sev {{ a.severity }}">{{ a.severity }}</span> {{ a.tool }}/{{ a.chamber }} · {{ a.rule }} · {{ a.count }}회 · <span class="st">{{ a.status }}</span>
+  <span class="muted">{{ a.opened_at }} · <a href="/wafers/{{ a.first_wafer }}">{{ a.first_wafer }}</a>{% if a.last_wafer != a.first_wafer %} ~ <a href="/wafers/{{ a.last_wafer }}">{{ a.last_wafer }}</a>{% endif %}</span></div>
+  <div class="ocap"><b>OCAP</b>{% for o in loads(a.ocap) %}<div><span class="tag">{{ o.sensor }}</span> {{ o.action }}</div>{% endfor %}</div>
+  {% if a.ack_by %}<div class="muted">확인: {{ a.ack_by }} {{ a.ack_at }} — {{ a.ack_note or '' }}</div>{% endif %}
+  {% if a.closed_by %}<div class="muted">종료: {{ a.closed_by }} {{ a.closed_at }} — 원인: {{ a.cause }} / 조치: {{ a.action }}</div>{% endif %}
+  {% if a.status == 'OPEN' %}<form method="post" action="/alarms/{{ a.id }}/ack" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="note" placeholder="확인 메모"><button>확인</button></form>{% endif %}
+  {% if a.status != 'CLOSED' and user.role != 'operator' %}<form method="post" action="/alarms/{{ a.id }}/close" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="cause" placeholder="원인" required><input name="action" placeholder="조치" required><button class="ghost">종료</button></form>{% endif %}
+</section>
+{% else %}<section class="card"><p class="muted">알람 없음</p></section>{% endfor %}
+{% endblock %}

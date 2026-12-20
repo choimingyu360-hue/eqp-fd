@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}{{ w.wafer_id }}{% endblock %}
+{% block body %}
+<section class="card">
+  <h2>{{ w.wafer_id }} <span class="lv l{{ w.level }}">{{ LEVEL_NAME[w.level] }}</span>
+  <small>{{ w.tool }}/{{ w.chamber }} · LOT {{ w.lot_id }} · PM 후 {{ w.since_pm }}장째{% if w.label %} · 정답 라벨 <b>{{ w.label }}</b> ({{ FAULTS[w.label][1] }}){% endif %}</small></h2>
+  {% if w.lim %}
+  <div class="scores">
+    <div><span>T²</span><b>{{ '%.1f' % w.t2 }}</b><small>99% 한계 {{ '%.1f' % w.lim[0.99].t2 }} · 99.9% {{ '%.1f' % w.lim[0.999].t2 }}</small></div>
+    <div><span>SPE</span><b>{{ '%.2f' % w.spe }}</b><small>99% 한계 {{ '%.2f' % w.lim[0.99].spe }} · 99.9% {{ '%.2f' % w.lim[0.999].spe }}</small></div>
+  </div>
+  {% endif %}
+</section>
+<div class="grid2">
+<section class="card"><h2>센서별 기여도 <small>{% if w.label %}빨간 막대 = 정답 원인 센서{% endif %}</small></h2>{{ contrib|safe }}
+{% if w.top_features %}<table class="t"><tr><th>특징</th><th>기여</th><th>값</th></tr>
+{% for f, v in w.top_features %}<tr><td>{{ f }}</td><td class="num">{{ '%.0f%%' % (v * 100) }}</td><td class="num">{{ '%.2f' % w.features[f] }}</td></tr>{% endfor %}</table>{% endif %}
+</section>
+<section class="card"><h2>판정 근거</h2>
+<p>T²는 정상 데이터가 퍼진 방향 안에서의 거리, SPE는 정상 상관관계로 설명되지 않는 잔차입니다. 같은 원인으로 함께 움직이던 센서(예: 밸브 개도와 포어라인 압력)의 관계가 깨지면 SPE가 커지고, 두 센서의 기여도가 함께 높게 나옵니다.</p>
+<p class="muted">트레이스의 회색 선은 같은 챔버 최근 정상 웨이퍼 40장의 평균 ± 3σ 범위{% if not band %} (정상 웨이퍼가 부족해 표시 안 함){% endif %}입니다. 빨간 선은 기여도 상위 2개 센서입니다.</p>
+</section>
+</div>
+<section class="card"><h2>트레이스 <small>레시피 단계: STAB 10초 → MAIN 약 40초 → OVER 15초</small></h2>
+<div class="plots">{% for s, svg in plots %}<div>{{ svg|safe }}</div>{% endfor %}</div></section>
+{% endblock %}

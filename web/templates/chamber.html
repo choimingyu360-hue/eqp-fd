@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}{{ ch.tool }}/{{ ch.chamber }}{% endblock %}
+{% block body %}
+<section class="card">
+  <h2>{{ ch.tool }} / {{ ch.chamber }} <span class="state {{ ch.state }}">{{ '인터락' if ch.state == 'INHIBITED' else '가동' }}</span>
+  {% if model %}<small>모델 v{{ model.version }} · 학습 {{ model.n_train }}장 · 주성분 {{ model.k }}개 ({{ '%.0f' % (model.explained * 100) }}%) · 검증 오경보율 {{ '%.1f' % (model.val_far * 100) }}%</small>{% endif %}</h2>
+  <form class="filters" method="get">최근 <select name="n" onchange="this.form.submit()">{% for k in [150, 300, 600] %}<option {{ 'selected' if k == n }}>{{ k }}</option>{% endfor %}</select>장 · 노란 음영 = 시뮬레이션에서 이상을 넣은 구간(정답), 점선 = PM</form>
+  {% if charts %}{{ charts.t2|safe }}{{ charts.spe|safe }}{% else %}<p class="muted">활성 모델이 없거나 점수가 없습니다.</p>{% endif %}
+</section>
+<section class="card"><h2>최근 웨이퍼</h2>
+<table class="t wide"><tr><th>웨이퍼</th><th>seq</th><th>PM 후</th><th>T²</th><th>SPE</th><th>판정</th><th>정답 라벨</th></tr>
+{% for r in recent %}<tr><td><a href="/wafers/{{ r.wafer_id }}">{{ r.wafer_id }}</a></td><td class="num">{{ r.seq }}</td><td class="num">{{ r.since_pm }}</td>
+<td class="num">{{ '%.1f' % r.t2 }}</td><td class="num">{{ '%.1f' % r.spe }}</td><td><span class="lv l{{ r.level }}">{{ LEVEL_NAME[r.level] }}</span></td><td>{{ r.label or '' }}</td></tr>{% endfor %}
+</table></section>
+{% endblock %}

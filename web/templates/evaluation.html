@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}성능 평가{% endblock %}
+{% block body %}
+{% if not data %}<section class="card"><p><code>python run.py evaluate</code>를 먼저 실행하세요.</p></section>{% else %}
+<section class="card"><h2>방법별 탐지 성능 <small>{{ data.meta.seeds }}개 시드 평균 · 챔버 4개 · 이상 웨이퍼 {{ data.meta.fault_wafers }}장 / 정상 {{ data.meta.normal_wafers }}장</small></h2>
+<table class="t wide"><tr><th>방법</th><th>오경보율</th>{% for f in data.faults %}<th>{{ f }}</th>{% endfor %}</tr>
+{% for r in data.methods %}<tr class="{{ 'best' if r.method == '하이브리드' }}"><td><b>{{ r.method }}</b></td><td class="num">{{ r.far }}</td>{% for f in data.faults %}<td class="num">{{ r.recall[f] }}</td>{% endfor %}</tr>{% endfor %}</table>
+<p class="muted">값은 웨이퍼 재현율(이상 웨이퍼 중 알람 비율). 아킹은 실제 증상이 있는 웨이퍼가 35%라 상한이 약 35%입니다.</p></section>
+<div class="grid2">{% for img in data.images %}<section class="card"><h2>{{ img.title }}</h2><img src="/docs/images/{{ img.file }}" class="img" alt="{{ img.title }}"></section>{% endfor %}</div>
+{% endif %}
+{% endblock %}

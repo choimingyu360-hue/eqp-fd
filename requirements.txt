@@ -1,0 +1,6 @@
+flask>=3.0
+numpy>=1.26
+scipy>=1.11          # F·정규 분포 (관리한계)
+matplotlib>=3.8      # 평가 차트
+pytest>=8.0
+playwright>=1.40     # 화면 캡처 스크립트에만 필요 (선택)

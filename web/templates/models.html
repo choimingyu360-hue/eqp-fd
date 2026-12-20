@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}모델{% endblock %}
+{% block body %}
+{% if user.role != 'operator' %}
+<section class="card"><h2>후보 모델 학습 <small>경고 이상 웨이퍼는 자동 제외, 5장마다 1장은 검증용</small></h2>
+<form method="post" action="/models/train" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+<select name="chamber_id">{% for c in chambers %}<option value="{{ c.id }}">{{ c.tool }}/{{ c.chamber }} (seq ≤ {{ c.max_seq }})</option>{% endfor %}</select>
+seq <input name="seq_from" type="number" value="0" style="width:90px"> ~ <input name="seq_to" type="number" value="599" style="width:90px"><button>학습</button></form></section>
+{% endif %}
+<section class="card"><h2>모델 버전</h2>
+<table class="t wide"><tr><th>챔버</th><th>버전</th><th>상태</th><th>학습 구간</th><th>학습 웨이퍼</th><th>주성분</th><th>설명 분산</th><th>검증 오경보율</th><th>T² 99%</th><th>SPE 99%</th><th>생성</th><th>적용</th><th></th></tr>
+{% for m in rows %}<tr><td>{{ m.tool }}/{{ m.chamber }}</td><td>v{{ m.version }}</td><td><span class="mst {{ m.status }}">{{ m.status }}</span></td><td>{{ m.train_from }}~{{ m.train_to }}</td><td class="num">{{ m.n_train }}</td><td class="num">{{ m.k }}</td><td class="num">{{ '%.1f%%' % (m.explained * 100) }}</td><td class="num">{{ '%.1f%%' % (m.val_far * 100) }}</td><td class="num">{{ '%.1f' % m.lim_t2_99 }}</td><td class="num">{{ '%.2f' % m.lim_spe_99 }}</td><td>{{ m.created_by }}</td><td>{{ m.activated_by or '' }}</td>
+<td>{% if m.status == 'CANDIDATE' and user.role != 'operator' %}<form method="post" action="/models/{{ m.id }}/activate"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small">적용</button></form>{% endif %}</td></tr>{% endfor %}
+</table></section>
+{% endblock %}
