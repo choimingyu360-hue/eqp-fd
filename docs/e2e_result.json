@@ -1,0 +1,89 @@
+{
+ "scenes": [
+  {
+   "scene": "① 이상 발견 → ② 생산 영향",
+   "lot_id": "D00088",
+   "tool": "ETCH02",
+   "fdc_wafer": "ETCH02-PM1-01176",
+   "fdc": {
+    "level": 2,
+    "spe_ratio": 3.487,
+    "top_sensors": [
+     "VALVE_POS",
+     "FORELINE"
+    ]
+   },
+   "mes_before": "RUNNING",
+   "mes_after_event": "RUNNING + FDC 인터락 #54 PM1 VALVE_POS,FORELINE",
+   "mes_after_trackout": "HOLD (스텝 14 → 15)",
+   "events_sent": 3,
+   "mes_tool": "ETCH02: FDC 인터락 #54 PM1 VALVE_POS,FORELINE"
+  },
+  {
+   "scene": "③-a 연결 끊김 후 복구",
+   "lot_id": "D00091",
+   "tool": "ETCH01",
+   "sent_while_down": 0,
+   "pending_while_down": 1,
+   "sent_after_recovery": 1,
+   "pending_after": 0
+  },
+  {
+   "scene": "③-b 응답 유실 후 재전송",
+   "lot_id": "D00104",
+   "tool": "ETCH02",
+   "sent_when_response_lost": 0,
+   "pending_after_lost": 1,
+   "sent_on_retry": 1,
+   "mes_said_duplicate": 1
+  }
+ ],
+ "check": {
+  "fdc_events": 6,
+  "fdc_pending": 0,
+  "mes_received": 6,
+  "mes_unique": 6,
+  "missing": 0,
+  "redelivered": 1,
+  "send_attempts": 8,
+  "failed_attempts": 2,
+  "holds_per_lot": {
+   "D00088": 1,
+   "D00091": 1,
+   "D00104": 1
+  },
+  "duplicate_holds": 0,
+  "lot_a_history": [
+   {
+    "event": "ARRIVE",
+    "step": 14,
+    "detail": "ETCH"
+   },
+   {
+    "event": "TRACK_IN",
+    "step": 14,
+    "detail": "ET-CONT"
+   },
+   {
+    "event": "FUTURE_HOLD",
+    "step": 14,
+    "detail": "FDC 인터락 #54 PM1 VALVE_POS,FORELINE"
+   },
+   {
+    "event": "TRACK_OUT",
+    "step": 14,
+    "detail": "ET-CONT"
+   },
+   {
+    "event": "HOLD",
+    "step": 15,
+    "detail": "FDC 인터락 #54 PM1 VALVE_POS,FORELINE"
+   }
+  ]
+ },
+ "images": [
+  "e2e_1_fdc_wafer.png",
+  "e2e_3_fdc_outbox.png",
+  "e2e_2_mes_lot.png"
+ ]
+}

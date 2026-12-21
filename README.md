@@ -3,8 +3,9 @@
 **센서 시계열(트레이스) → 단계별 특징 → 시즈닝 보정 PCA(T²·SPE) + EWMA → 원인 센서 진단 → 챔버 인터락 → MES 이벤트**
 
 식각 챔버 4개에서 웨이퍼마다 센서 8개를 1초 간격으로 기록한 트레이스를 받아 이상을 판정하는 FDC 시스템이다.
-단변량 관리도 3종과 다변량 PCA를 같은 데이터로 비교했다. 그 결과 둘을 합친 하이브리드 방식이 이상 6종을 모두 잡았다.
-특히 단변량 관리도로는 5%밖에 못 잡던 진공 누설(센서 간 관계 이상)을 **100%** 잡았다. 인터락 규칙은 이상 구간 120개를 **전부** 포착했고, 오인터락은 정상 웨이퍼 1,000장당 2.7~4.9회였다.
+단변량 관리도 3종과 다변량 PCA를 같은 데이터로 비교했다. 단변량 관리도로는 5%밖에 못 잡던 진공 누설(센서 간 관계 이상)을 PCA는 **100%** 잡았다.
+둘을 합친 하이브리드 방식은 **모의 이상 구간 120개를 모두 포착했고, 오인터락은 정상 웨이퍼 1,000장당 4.9회**였다.
+이상이 잡히면 그 웨이퍼의 LOT을 MES에서 홀드하는 데까지 실제 두 서비스를 연결해 검증했다(아래 [MES 연동](#mes-연동-이상-1건이-lot에-닿기까지)).
 
 > 함께 보는 프로젝트: [Mini-FAB MES·MCS 2.0](https://github.com/choimingyu360-hue/mini-fab-mes): 이 FDC의 인터락 이벤트를 받아 LOT을 홀드하는 쪽
 
@@ -20,8 +21,55 @@
 | 규모 | Python 약 1,900줄 + 테스트 350줄 + 화면 템플릿 200줄, SQLite 8개 테이블, 화면 7개, REST API 4개 |
 | 성능 | 웨이퍼 약 **2,800장/초** 처리 (검증·특징 추출·점수·알람·DB 저장 포함, 2코어) |
 | 평가 | 시드 5개 × 챔버 4개 = 이상 웨이퍼 4,800장 / 정상 19,200장, 방법 7종 비교 |
-| 검증 | 관리도 ARL 모의실험이 교과서 값과 일치 (Shewhart ARL₀ 370.3 vs 370.4), pytest **35개** 통과 |
+| 검증 | 관리도 ARL 모의실험이 교과서 값과 일치 (Shewhart ARL₀ 370.3 vs 370.4), pytest **39개** 통과 (MES 연동 4개 포함) |
 | 스택 | Python 3.13, NumPy, SciPy, Flask 3.1, SQLite(WAL), matplotlib, pytest, Playwright |
+
+## MES 연동: 이상 1건이 LOT에 닿기까지
+
+FDC와 [MES](https://github.com/choimingyu360-hue/mini-fab-mes)를 **별도 프로세스로 띄우고**, 그 사이에 장애를 흉내 내는 프록시를 두었다. 그 상태에서 진공 누설 1건이 어느 LOT에 영향을 줬는지, 그리고 통신이 끊겼다 돌아와도 홀드가 빠지거나 두 번 걸리지 않는지 확인했다. 아래 세 장면에 같은 LOT **D00088**이 나온다.
+
+```mermaid
+sequenceDiagram
+    participant E as 식각 챔버 ETCH02/PM1
+    participant F as FDC
+    participant P as 네트워크(장애 프록시)
+    participant M as MES
+    E->>F: 웨이퍼 트레이스 (LOT D00088)
+    F->>F: SPE 99.9% 초과 → 인터락, outbox에 CHAMBER_INHIBIT 기록
+    F->>P: POST /api/v1/fdc-events (event_id)
+    P->>M: 전달
+    M->>M: 가공 중 → 퓨처 홀드, ETCH02 투입 금지
+    M-->>F: 200 처리함
+    Note over M: 트랙아웃 순간 HOLD
+```
+
+**① 이상 발견 (FDC)**: 웨이퍼 ETCH02-PM1-01176, LOT D00088. SPE가 99.9% 한계의 3.5배이고, 의심 센서는 VALVE_POS와 FORELINE다.
+
+![FDC 웨이퍼 화면](docs/images/e2e_1_fdc_wafer.png)
+
+**② 생산 영향 (MES)**: 이벤트가 도착했을 때 LOT은 ETCH02에서 가공 중(RUNNING)이었다. 그래서 공정을 끊지 않고 **퓨처 홀드**로 예약했고, **트랙아웃 순간 HOLD**가 됐다. ETCH02에는 인터락이 풀릴 때까지 새 LOT을 넣지 않는다.
+
+![MES LOT 이력](docs/images/e2e_2_mes_lot.png)
+
+**③ 통신 장애 후 복구**
+
+| 상황 | LOT | 장애 중 전송 | 장애 중 outbox에 남은 이벤트 | 복구 후 재전송 | MES의 판단 |
+|---|---|---|---|---|---|
+| 연결 끊김 | D00091 | 실패 | 1건 | 1건 성공 | 새 이벤트로 처리 |
+| 응답 유실 (MES는 이미 처리함) | D00104 | FDC는 실패로 봄 | 1건 | 1건 성공 | **"이미 처리함"**, 상태 변경 없음 |
+
+두 번째 경우가 핵심이다. MES는 홀드를 걸었는데 응답이 사라지면, FDC는 실패로 보고 같은 이벤트를 다시 보낸다(최소 1회 전송). MES는 이벤트마다 붙은 `event_id`를 기억해 두었다가, 이미 처리한 것이면 처음 결과를 그대로 돌려준다.
+
+| 대조 항목 (FDC outbox ↔ MES 수신 기록 ↔ MES LOT 이력) | 결과 |
+|---|---|
+| FDC가 만든 이벤트 / 미전송 | 6건 / 0건 |
+| 전송 시도 / 실패 | 8회 / 2회 |
+| **누락** | **0건** |
+| **LOT별 FDC 홀드** | D00088 1회, D00091 1회, D00104 1회 → **중복 홀드 0건** |
+
+![FDC outbox](docs/images/e2e_3_fdc_outbox.png)
+
+`python scripts/e2e_with_mes.py --capture`로 다시 돌릴 수 있고(약 10초, 옆 폴더에 mini-fab-mes 필요), 같은 검증이 `tests/test_e2e_mes.py` 4개 테스트로 들어 있다. 상세: [docs/E2E.md](docs/E2E.md)
 
 ## 이전 버전에서 무엇이 달라졌나
 
@@ -209,21 +257,24 @@ pip install -r requirements.txt
 python run.py demo        # 데모 DB 생성: 챔버 4개 × 1,400장, 모델 학습·적용, 알람·인터락 처리 (약 4초)
 python run.py serve       # http://127.0.0.1:5001
 python run.py evaluate    # 평가 6종 → docs/results.md, docs/images/ (약 10초)
-python -m pytest -q       # 테스트 35개
+python run.py dispatch --mes http://127.0.0.1:5000   # outbox 이벤트를 MES로 전송 (2초마다, 실패 시 재시도)
+python scripts/e2e_with_mes.py                        # FDC↔MES 연동 검증 (옆 폴더에 mini-fab-mes 필요)
+python -m pytest -q       # 테스트 39개
 ```
 
 데모 계정: `operator / operator!23`, `engineer / engineer!23`, `admin / admin!23` (로컬 데모 전용)
 
 수집 API 예시 (`demo` 실행 시 API 키가 한 번 출력된다)
 
+전체 요청 본문 예시는 [examples/trace.json](examples/trace.json)에 있다(정상 웨이퍼 1장, 센서 8개 × 65샘플).
+
 ```bash
-curl -X POST http://127.0.0.1:5001/api/v1/traces -H "X-API-Key: fdc_..." -H "Content-Type: application/json" -d '{
-  "wafer_id": "ETCH01-PM1-09001", "lot_id": "L0360", "tool": "ETCH01", "chamber": "PM1",
-  "seq": 9001, "since_pm": 1, "step_index": [0, 0, ..., 2],
-  "samples": {"PRESSURE": [...], "VALVE_POS": [...], "FORELINE": [...], "RF_FWD": [...],
-              "RF_REFL": [...], "DC_BIAS": [...], "CF4_FLOW": [...], "ESC_TEMP": [...]}}'
-# 201 {"status": "stored", "level": 0, "t2": 14.2, "spe": 0.31, "top_sensors": [...], "chamber_state": "ACTIVE"}
-# 같은 wafer_id 재전송 → 200 duplicate / 검증 실패 → 422 + 항목별 사유
+curl -X POST http://127.0.0.1:5001/api/v1/traces \
+     -H "X-API-Key: <demo가 출력한 키>" -H "Content-Type: application/json" \
+     --data-binary @examples/trace.json
+# 201 {"status": "stored", "level": 0, "t2": 16.32, "spe": 0.06, "chamber_state": "ACTIVE", ...}
+# 같은 파일을 다시 보내면 → 200 {"status": "duplicate"}
+# 센서가 빠지거나 NaN이 있으면 → 422 {"error": {"details": ["..."]}}
 ```
 
 ## 폴더 구조
@@ -239,10 +290,13 @@ fdc/
   db.py          스키마
   charts.py      서버 SVG 차트
   demo.py        운영 흐름 재현 데모
+  mes_client.py  outbox 이벤트 → MES HTTP 전송기
 web/             Flask 앱 · 템플릿 · CSS
 experiments/     evaluate.py (평가 6종)
-tests/           pytest 35개
-docs/            DESIGN.md · results.md · 이미지
+scripts/         e2e_with_mes.py (MES 연동 검증) · capture_screens.py
+examples/        trace.json (수집 API 요청 예시)
+tests/           pytest 39개
+docs/            DESIGN.md · results.md · E2E.md · 이미지
 ```
 
 ## 한계와 다음 단계

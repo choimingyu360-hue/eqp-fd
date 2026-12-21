@@ -12,6 +12,7 @@ import hashlib
 import json
 import secrets
 import threading
+import uuid
 import zlib
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -239,6 +240,7 @@ class FDCService:
         return {"id": alarm_id, "severity": severity, "rule": rule, "new": new}
 
     def _emit(self, c, topic: str, payload: dict):
+        payload = {"event_id": "fdc-" + uuid.uuid4().hex[:16], **payload}   # 수신 측 중복 판별용 고유 id
         c.execute("INSERT INTO outbox(created_at,topic,payload) VALUES (?,?,?)",
                   (self.now(), topic, json.dumps(payload, ensure_ascii=False)))
 
