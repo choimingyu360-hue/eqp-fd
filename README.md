@@ -69,7 +69,7 @@ sequenceDiagram
 
 ![FDC outbox](docs/images/e2e_3_fdc_outbox.png)
 
-`python scripts/e2e_with_mes.py --capture`로 다시 돌릴 수 있고(약 10초, 옆 폴더에 mini-fab-mes 필요), 같은 검증이 `tests/test_e2e_mes.py` 4개 테스트로 들어 있다. 상세: [docs/E2E.md](docs/E2E.md)
+`python scripts/e2e_with_mes.py --capture`로 다시 돌릴 수 있고(약 12초, 옆 폴더에 mini-fab-mes 필요), 같은 검증이 `tests/test_e2e_mes.py` 4개 테스트로 들어 있다. 상세: [docs/E2E.md](docs/E2E.md)
 
 ## 이전 버전에서 무엇이 달라졌나
 
